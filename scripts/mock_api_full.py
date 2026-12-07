@@ -476,11 +476,28 @@ def route_optimize(city, body):
             "estimatedDurationMin": 5 * len(stops) + 22, "status": "planned"}
 
 
-def safest_route(city):
-    z = city.zones[0]
-    line = [[z["_lon"], z["_lat"] - .02], [z["_lon"] + .01, z["_lat"]], [z["_lon"] + .02, z["_lat"] + .01]]
-    return {"distanceKm": 5.4, "etaMin": 16, "riskScore": 0.18, "roads": 3,
-            "geojson": json.dumps({"type": "LineString", "coordinates": line})}
+def safest_route(city, incident_id=None):
+    """Contract §7.7 — candidate corridors as a FeatureCollection (direct + detour)."""
+    inc = next((i for i in city.incidents if i.get("id") == incident_id), None)
+    loc = inc.get("location") if inc else None
+    if loc and (loc[0] or loc[1]):
+        lon, lat = loc[0], loc[1]
+    else:
+        z = city.zones[0]
+        lon, lat = z["_lon"], z["_lat"]
+    direct = [[round(lon - .012, 6), round(lat - .012, 6)],
+              [round(lon, 6), round(lat - .004, 6)],
+              [round(lon, 6), round(lat, 6)]]
+    feats = [{"type": "Feature", "geometry": {"type": "LineString", "coordinates": direct},
+              "properties": {"variant": "direct", "floodScore": 0.22}}]
+    zone_id = (inc or {}).get("zoneId") or city.zones[0]["id"]
+    detour = next((r for r in city.roads if r["zoneId"] == zone_id and r["conditionScore"] >= 70), None) \
+        or next((r for r in city.roads if r["conditionScore"] >= 70), None)
+    if detour:
+        feats.append({"type": "Feature", "geometry": json.loads(detour["geojson"]),
+                      "properties": {"variant": "detour-1", "road": detour["name"],
+                                     "floodScore": 0.11}})
+    return {"type": "FeatureCollection", "features": feats}
 
 
 def cascade(city, body):
@@ -741,7 +758,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/emergency/vehicles":
             return self._json(city.vehicles)
         if starts("/emergency/route/safest"):
-            return self._json(safest_route(city))
+            return self._json(safest_route(city, (qs.get("incidentId") or [None])[0]))
         if p == "/reports":
             return self._json(city.reports)
         if p == "/simulation/runs":

@@ -78,6 +78,19 @@ grids, bins, incidents, vehicles…), then open:
 | http://localhost:8080/swagger-ui.html | interactive OpenAPI docs |
 | http://localhost:8000/docs | ML service (FastAPI) |
 
+### 🎬 Video tour
+
+A narrated four-minute walkthrough of every screen — overview, traffic
+forecast, drainage, electricity, waste routing, emergency dispatch, roads, the
+cascade simulator, citizen reports, the alert center, city switching and the
+theme toggle:
+
+[![Watch the UrbanTwin tour](docs/demo/urbantwin-demo-poster.jpg)](docs/demo/urbantwin-demo.mp4)
+
+▶ **[docs/demo/urbantwin-demo.mp4](docs/demo/urbantwin-demo.mp4)** — 1920×1080,
+4:03, narrated. Recorded against the no-Docker mock API
+(`scripts/mock_api_full.py`).
+
 ### Keep data flowing
 
 The seeder pushes live, diurnal-patterned telemetry through the REST ingest
